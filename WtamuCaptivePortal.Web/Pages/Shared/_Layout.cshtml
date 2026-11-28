@@ -3,50 +3,33 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - WtamuCaptivePortal.Web</title>
-    <script type="importmap"></script>
+    <title>@ViewData["Title"] - West Texas A&amp;M University</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/WtamuCaptivePortal.Web.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/wtamu-theme.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container">
-                <a class="navbar-brand" asp-area="" asp-page="/Index">WtamuCaptivePortal.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </nav>
+    <header class="wt-navbar shadow-sm">
+        <div class="container d-flex align-items-center justify-content-between">
+            <a asp-page="/Index" class="text-decoration-none d-flex align-items-center">
+                <!-- Replace with official Tier 1 White University Logo downloaded from wtamu.edu/brand -->
+                <img src="~/images/wt-logo-white.png" alt="West Texas A&amp;M University" class="wt-logo" />
+            </a>
+            <span class="small fw-semibold text-uppercase tracking-wide">Guest Wi-Fi</span>
+        </div>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
+    <main role="main" class="container my-4 flex-grow-1">
+        @RenderBody()
+    </main>
+
+    <footer class="wt-footer">
         <div class="container">
-            &copy; 2026 - WtamuCaptivePortal.Web - <a asp-area="" asp-page="/Privacy">Privacy</a>
+            <p class="mb-1 fw-semibold">West Texas A&amp;M University</p>
+            <p class="mb-0">A Member of The Texas A&amp;M University System | Canyon, Texas</p>
         </div>
     </footer>
 
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
