@@ -1,0 +1,77 @@
+:root {
+    /* Primary Brand Colors */
+    --wt-maroon: #450012;
+    --wt-maroon-dark: #2e000c;
+    --wt-white: #ffffff;
+
+    /* Secondary Accent Colors (Supporting Use Only) */
+    --wt-thunderstorm: #545859;
+    --wt-panhandle-sky: #7ca6d8;
+    --wt-caliche-dust: #fff4e2;
+    --wt-canyon-clay: #faa965;
+    --wt-buffalo-grass: #88bf9f;
+    --wt-prickly-pear: #d71b5d;
+
+    /* Approved Typography */
+    --wt-font-sans: 'Avenir Next', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --wt-font-serif: 'Times Europa', Georgia, serif;
+}
+
+body {
+    font-family: var(--wt-font-sans);
+    color: var(--wt-thunderstorm);
+    background-color: var(--wt-white);
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.wt-navbar {
+    background-color: var(--wt-maroon);
+    color: var(--wt-white);
+    padding: 1rem 1.25rem;
+}
+
+.wt-logo {
+    max-height: 48px;
+    width: auto;
+    padding: 4px 0; /* Maintains clear space around Tier 1 logo */
+}
+
+.wt-btn-primary {
+    background-color: var(--wt-maroon);
+    color: var(--wt-white);
+    border: 1px solid var(--wt-maroon);
+    font-weight: 700;
+    padding: 0.75rem 1.5rem;
+    border-radius: 4px;
+    transition: background-color 0.15s ease-in-out;
+}
+
+.wt-btn-primary:hover,
+.wt-btn-primary:focus {
+    background-color: var(--wt-maroon-dark);
+    color: var(--wt-white);
+}
+
+.wt-badge-active {
+    background-color: var(--wt-buffalo-grass);
+    color: #1b3325;
+    font-weight: 600;
+}
+
+.wt-badge-inactive {
+    background-color: var(--wt-prickly-pear);
+    color: var(--wt-white);
+    font-weight: 600;
+}
+
+.wt-footer {
+    margin-top: auto;
+    background-color: var(--wt-thunderstorm);
+    color: var(--wt-white);
+    font-size: 0.875rem;
+    padding: 1.25rem 1rem;
+    text-align: center;
+}
