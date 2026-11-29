@@ -1,10 +1,165 @@
 ﻿@page
-@model IndexModel
+@model WtamuCaptivePortal.Web.Pages.IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    Layout = null;
+    ViewData["Title"] = "Guest Wi-Fi | West Texas A&M University";
 }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/css/wtamu-theme.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="wt-navbar">
+        <div class="wt-brand-header">
+            <span class="wt-monogram" aria-hidden="true">WT</span>
+            <div>
+                <h1 class="wt-brand-title">West Texas A&amp;M University</h1>
+                <p class="wt-venue-subtitle">Guest Wi-Fi &bull; @Model.Input.Venue</p>
+            </div>
+        </div>
+    </header>
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+    <main class="wt-portal-main">
+        @if (Model.IsConnected)
+        {
+            <section class="wt-portal-card wt-status-card" aria-live="polite">
+                <span class="wt-badge-active wt-status-badge">Connected</span>
+                <h2>You Are Online</h2>
+                <p class="wt-intro-copy">
+                    Welcome to <strong>@Model.Input.Venue</strong>. Your device now has guest access to the
+                    West Texas A&amp;M University wireless network and the internet.
+                </p>
+                <dl class="wt-session-list">
+                    <div class="wt-session-row">
+                        <dt>Registered email</dt>
+                        <dd>@Model.Input.Email</dd>
+                    </div>
+                    <div class="wt-session-row">
+                        <dt>Venue</dt>
+                        <dd>@Model.Input.Venue</dd>
+                    </div>
+                </dl>
+                <p class="wt-helper-note">
+                    You may now close this page or browse any website. For campus schedules and maps,
+                    visit the official WT website.
+                </p>
+            </section>
+        }
+        else
+        {
+            <section class="wt-portal-card">
+                <h2>Connect to Guest Wi-Fi</h2>
+                <p class="wt-intro-copy">
+                    Enter your email address and accept the Terms of Service to access the internet at
+                    <strong>@Model.Input.Venue</strong>.
+                </p>
+
+                <form method="post" novalidate>
+                    <input type="hidden" asp-for="Input.Venue" />
+
+                    <div class="wt-form-group">
+                        <label asp-for="Input.Email" class="wt-form-label">Email address</label>
+                        <input asp-for="Input.Email"
+                               type="email"
+                               autocomplete="email"
+                               inputmode="email"
+                               placeholder="guest@example.com"
+                               class="wt-form-input"
+                               aria-describedby="email-error" />
+                        <span asp-validation-for="Input.Email" id="email-error" class="wt-field-error"></span>
+                    </div>
+
+                    <div class="wt-form-group wt-terms-box">
+                        <button type="button" id="open-terms-btn" class="wt-terms-link">
+                            View Terms of Service
+                        </button>
+
+                        <label class="wt-checkbox-row" for="Input_AcceptTerms">
+                            <input asp-for="Input.AcceptTerms" type="checkbox" class="wt-checkbox" />
+                            <span>
+                                I have read and accept the WT Acceptable Use Policy and Terms of Service.
+                            </span>
+                        </label>
+                        <span asp-validation-for="Input.AcceptTerms" class="wt-field-error"></span>
+                    </div>
+
+                    <button type="submit" class="wt-btn-primary wt-btn-block">
+                        Connect to the internet
+                    </button>
+                </form>
+            </section>
+        }
+    </main>
+
+    <footer class="wt-footer">
+        <p class="wt-footer-affiliation">A Member of The Texas A&amp;M University System</p>
+        <p class="wt-footer-copy">&copy; @DateTime.Now.Year West Texas A&amp;M University &bull; Canyon, Texas</p>
+    </footer>
+
+    <!-- Terms of Service Modal -->
+    <dialog id="terms-dialog" class="wt-dialog" aria-labelledby="terms-title">
+        <div class="wt-dialog-inner">
+            <div class="wt-dialog-header">
+                <h3 id="terms-title">Acceptable Use Policy &amp; Terms of Service</h3>
+                <button type="button" id="close-terms-x" class="wt-dialog-close" aria-label="Close Terms of Service">&times;</button>
+            </div>
+            <div class="wt-dialog-body">
+                <p>
+                    Wireless internet access at @Model.Input.Venue is provided as a courtesy by
+                    West Texas A&amp;M University for campus guests and visitors.
+                </p>
+                <ul>
+                    <li>
+                        <strong>Lawful Use:</strong> You agree to use the WT wireless network in compliance with all
+                        applicable federal, state, and local laws as well as University policies.
+                    </li>
+                    <li>
+                        <strong>Network Integrity:</strong> Attempting to bypass network security, interfere with
+                        other devices, or consume excessive bandwidth is prohibited.
+                    </li>
+                    <li>
+                        <strong>No Warranty:</strong> Guest internet service is provided &ldquo;as is&rdquo; without
+                        guarantees of uninterrupted availability or encryption on open wireless channels.
+                    </li>
+                    <li>
+                        <strong>Privacy &amp; Logging:</strong> The University logs your email address, venue location,
+                        and acceptance timestamp to manage guest sessions and maintain network security.
+                    </li>
+                </ul>
+            </div>
+            <div class="wt-dialog-footer">
+                <button type="button" id="close-terms-btn" class="wt-btn-primary">Close</button>
+            </div>
+        </div>
+    </dialog>
+
+    <script>
+        (function () {
+            const dialog = document.getElementById('terms-dialog');
+            const openBtn = document.getElementById('open-terms-btn');
+            const closeBtn = document.getElementById('close-terms-btn');
+            const closeX = document.getElementById('close-terms-x');
+
+            if (!dialog || !openBtn) return;
+
+            openBtn.addEventListener('click', () => dialog.showModal());
+            closeBtn?.addEventListener('click', () => dialog.close());
+            closeX?.addEventListener('click', () => dialog.close());
+
+            dialog.addEventListener('click', (event) => {
+                const rect = dialog.getBoundingClientRect();
+                const inDialog =
+                    rect.top <= event.clientY &&
+                    event.clientY <= rect.top + rect.height &&
+                    rect.left <= event.clientX &&
+                    event.clientX <= rect.left + rect.width;
+                if (!inDialog) dialog.close();
+            });
+        })();
+    </script>
+</body>
+</html>
