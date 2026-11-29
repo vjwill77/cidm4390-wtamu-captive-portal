@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using WtamuCaptivePortal.Web.Data;
+using WtamuCaptivePortal.Web.Services;
+using WtamuCaptivePortal.Web.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -7,6 +9,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorPages();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// Register PBI 4 decoupled domain and integration services
+builder.Services.AddScoped<IEmailValidationService, EmailValidationService>();
+builder.Services.AddScoped<INetworkPortalService, SimulatedUniFiPortalService>();
+builder.Services.AddScoped<ICrmSyncService, MockSalesforceSyncService>();
 
 var app = builder.Build();
 
