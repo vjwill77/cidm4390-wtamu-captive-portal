@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
 using WtamuCaptivePortal.Web.Data;
 using WtamuCaptivePortal.Web.Models;
 using WtamuCaptivePortal.Web.Services.Interfaces;
@@ -33,19 +34,23 @@ public class IndexModel : PageModel
 
     public bool IsConnected { get; private set; }
     public string? AssignedSessionToken { get; private set; }
+    public List<Advertisement> ActiveAds { get; private set; } = new();
 
-    public void OnGet(
+    public async Task OnGetAsync(
         [FromQuery] string? venue,
         [FromQuery] string? ap,
         [FromQuery] string? id,
         [FromQuery] string? ssid,
-        [FromQuery] string? url)
+        [FromQuery] string? url,
+        CancellationToken cancellationToken = default)
     {
         Input.Venue = NormalizeVenue(venue);
         Input.ApMac = ap;
         Input.ClientMac = id;
         Input.Ssid = ssid;
         Input.RedirectUrl = url;
+
+        await LoadActiveAdsAsync(cancellationToken);
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
@@ -60,6 +65,7 @@ public class IndexModel : PageModel
 
         if (!ModelState.IsValid)
         {
+            await LoadActiveAdsAsync(cancellationToken);
             return Page();
         }
 
@@ -99,7 +105,16 @@ public class IndexModel : PageModel
         AssignedSessionToken = authResult.NetworkSessionToken;
         IsConnected = authResult.IsAuthorized;
 
+        await LoadActiveAdsAsync(cancellationToken);
         return Page();
+    }
+
+    private async Task LoadActiveAdsAsync(CancellationToken cancellationToken)
+    {
+        ActiveAds = await _dbContext.Advertisements
+            .Where(a => a.IsActive)
+            .OrderByDescending(a => a.CreatedAt)
+            .ToListAsync(cancellationToken);
     }
 
     private static string NormalizeVenue(string? venue)
