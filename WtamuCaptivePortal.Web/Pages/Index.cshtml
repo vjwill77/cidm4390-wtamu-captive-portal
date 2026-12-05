@@ -60,7 +60,6 @@
 
                 <form method="post" novalidate>
                     <input type="hidden" asp-for="Input.Venue" />
-                    <input type="hidden" asp-for="Input.Venue" />
                     <input type="hidden" asp-for="Input.ApMac" />
                     <input type="hidden" asp-for="Input.ClientMac" />
                     <input type="hidden" asp-for="Input.Ssid" />
@@ -96,6 +95,37 @@
                         Connect to the internet
                     </button>
                 </form>
+            </section>
+        }
+
+        @if (Model.ActiveAds.Any())
+        {
+            <section class="wt-promo-section" aria-label="Campus promotions">
+                <div class="wt-promo-header">
+                    <h2 class="wt-promo-heading">Campus Highlights</h2>
+                    <span class="wt-promo-sub">West Texas A&amp;M University</span>
+                </div>
+
+                <div class="wt-promo-list">
+                    @foreach (var ad in Model.ActiveAds)
+                    {
+                        <a asp-page="/Ad/Click"
+                           asp-route-id="@ad.Id"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           class="wt-promo-card">
+                            <div class="wt-promo-media">
+                                <img src="@Url.Content(ad.ImagePath)"
+                                     alt="@ad.Title"
+                                     loading="lazy" />
+                            </div>
+                            <div class="wt-promo-body">
+                                <span class="wt-promo-title">@ad.Title</span>
+                                <span class="wt-promo-cta">Learn more &rarr;</span>
+                            </div>
+                        </a>
+                    }
+                </div>
             </section>
         }
     </main>
