@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - WTAMU Portal Admin</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/wtamu-theme.css" asp-append-version="true" />
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <header class="wt-navbar shadow-sm">
+        <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <a asp-page="/Admin/Index" class="text-decoration-none d-flex align-items-center gap-2 text-white">
+                    <svg width="34" height="34" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <rect width="64" height="64" rx="8" fill="#ffffff" fill-opacity="0.14" stroke="#ffffff" stroke-width="2.5"/>
+                        <text x="32" y="42" text-anchor="middle" fill="#ffffff" font-family="Georgia, serif" font-weight="bold" font-size="28" letter-spacing="-1">WT</text>
+                    </svg>
+                    <span class="fw-bold" style="font-family: Georgia, serif; letter-spacing: 0.03em;">
+                        WEST TEXAS A&amp;M UNIVERSITY
+                    </span>
+                </a>
+                <span class="badge bg-light text-dark text-uppercase fw-semibold">Admin Portal</span>
+            </div>
+
+            <nav aria-label="Admin navigation" class="d-flex align-items-center gap-3">
+                <a asp-page="/Admin/Index" class="text-white text-decoration-none fw-semibold small">Dashboard</a>
+                <a asp-page="/Index" class="text-white-50 text-decoration-none small" target="_blank" rel="noopener">Guest Portal ↗</a>
+                <span class="text-white-50 small d-none d-md-inline">|</span>
+                <span class="text-white small d-none d-md-inline">Signed in as <strong>@User.Identity?.Name</strong></span>
+                <form method="post" asp-page="/Admin/Logout" class="d-inline m-0">
+                    <button type="submit" class="btn btn-outline-light btn-sm fw-semibold">Log Out</button>
+                </form>
+            </nav>
+        </div>
+    </header>
+
+    <main role="main" class="container my-4 flex-grow-1">
+        @RenderBody()
+    </main>
+
+    <footer class="wt-footer">
+        <div class="container">
+            <p class="mb-1 fw-semibold">West Texas A&amp;M University &mdash; Captive Portal Administration</p>
+            <p class="mb-0">A Member of The Texas A&amp;M University System | Canyon, Texas</p>
+        </div>
+    </footer>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

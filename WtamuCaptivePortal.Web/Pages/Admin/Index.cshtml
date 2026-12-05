@@ -1,0 +1,35 @@
+@page
+@model WtamuCaptivePortal.Web.Pages.Admin.IndexModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom">
+    <div>
+        <h1 class="h3 fw-bold mb-1" style="color: var(--wt-maroon, #581818);">Captive Portal Administration</h1>
+        <p class="text-muted mb-0">Manage venue promotional advertisements and review guest Wi-Fi session records.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0 h-100" style="background-color: var(--wt-caliche, #fff4e2);">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-bold" style="color: var(--wt-maroon, #581818);">Active Promotional Ads</h2>
+                <p class="display-6 fw-bold my-2">@Model.ActiveAdCount</p>
+                <p class="small text-muted mb-0">Currently displayed on the WTAMU Guest Wi-Fi landing page.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0 h-100" style="background-color: var(--wt-caliche, #fff4e2);">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-bold" style="color: var(--wt-maroon, #581818);">Captured Guest Sessions</h2>
+                <p class="display-6 fw-bold my-2">@Model.TotalGuestSessions</p>
+                <p class="small text-muted mb-0">Verified guest Wi-Fi check-ins logged in SQLite.</p>
+            </div>
+        </div>
+    </div>
+</div>
