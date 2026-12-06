@@ -2,25 +2,29 @@
 @model WtamuCaptivePortal.Web.Pages.Admin.IndexModel
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Advertisement Management Dashboard";
+    ViewData["Title"] = "Admin Dashboard";
 }
 
 <div class="wt-admin-desktop-shell">
     <!-- Top Page Header & KPI Summary -->
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4 pb-3 border-bottom">
         <div>
-            <h1 class="h3 fw-bold mb-1 wt-admin-heading">Promotional Advertisement Manager</h1>
-            <p class="text-muted mb-0">Upload square or rectangular campus promotions (.png / .jfif) and control live guest portal visibility.</p>
+            <h1 class="h3 fw-bold mb-1 wt-admin-heading">WTAMU Captive Portal Administration</h1>
+            <p class="text-muted mb-0">Export location-tagged guest emails for Salesforce and manage live campus promotions.</p>
         </div>
 
-        <div class="d-flex gap-3">
+        <div class="d-flex flex-wrap gap-3">
+            <div class="card border-0 shadow-sm px-3 py-2 bg-white">
+                <div class="small text-muted text-uppercase fw-semibold">Captured Emails</div>
+                <div class="h4 fw-bold mb-0 wt-admin-heading">@Model.TotalGuestSessions</div>
+            </div>
+            <div class="card border-0 shadow-sm px-3 py-2 bg-white">
+                <div class="small text-muted text-uppercase fw-semibold">Validated Leads</div>
+                <div class="h4 fw-bold mb-0 wt-admin-heading">@Model.ValidatedGuestSessions</div>
+            </div>
             <div class="card border-0 shadow-sm px-3 py-2 bg-white">
                 <div class="small text-muted text-uppercase fw-semibold">Active Ads</div>
                 <div class="h4 fw-bold mb-0 wt-admin-heading">@Model.ActiveAdCount</div>
-            </div>
-            <div class="card border-0 shadow-sm px-3 py-2 bg-white">
-                <div class="small text-muted text-uppercase fw-semibold">Guest Sessions</div>
-                <div class="h4 fw-bold mb-0 wt-admin-heading">@Model.TotalGuestSessions</div>
             </div>
         </div>
     </div>
@@ -33,6 +37,66 @@
         </div>
     }
 
+    <!-- Guest Email Capture Summary & CSV Export Section (PBI-08) -->
+    <div class="card border-0 shadow-sm bg-white mb-4">
+        <div class="card-header wt-navbar py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <h2 class="h6 fw-bold mb-0 text-uppercase" style="letter-spacing: 0.04em;">Guest Email Capture &amp; Salesforce CSV Export</h2>
+            <span class="small text-white-50">@Model.ValidatedGuestSessions of @Model.TotalGuestSessions validated</span>
+        </div>
+
+        <div class="card-body p-4">
+            <div class="row g-4 align-items-center">
+                <!-- Left: Venue Breakdown -->
+                <div class="col-lg-7">
+                    <div class="small text-muted text-uppercase fw-semibold mb-2">Captured Leads Breakdown by Venue</div>
+                    @if (Model.VenueBreakdown.Count == 0)
+                    {
+                        <p class="text-muted small mb-0">
+                            No guest email sessions recorded yet. Submissions from the guest Wi-Fi portal will appear here grouped by venue.
+                        </p>
+                    }
+                    else
+                    {
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach (var item in Model.VenueBreakdown)
+                            {
+                                <div class="border rounded px-3 py-2 bg-light d-flex align-items-center gap-2">
+                                    <span class="fw-semibold wt-admin-heading">@item.Venue</span>
+                                    <span class="badge rounded-pill wt-badge-active">
+                                        @item.TotalCount total (@item.ValidatedCount validated)
+                                    </span>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <!-- Right: Venue Filter & Download CSV Button -->
+                <div class="col-lg-5">
+                    <form method="post" asp-page-handler="ExportCsv" class="row g-2 align-items-end justify-content-lg-end">
+                        <div class="col-sm-6">
+                            <label asp-for="SelectedVenue" class="form-label small fw-semibold mb-1">Filter by Venue</label>
+                            <select asp-for="SelectedVenue" class="form-select">
+                                <option value="ALL">All Venues (@Model.TotalGuestSessions)</option>
+                                @foreach (var venue in Model.AvailableVenues)
+                                {
+                                    var venueCount = Model.VenueBreakdown.FirstOrDefault(v => string.Equals(v.Venue, venue, StringComparison.OrdinalIgnoreCase))?.TotalCount ?? 0;
+                                    <option value="@venue">@venue (@venueCount)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-sm-6">
+                            <button type="submit" class="btn wt-btn-primary w-100 py-2">
+                                Download Guest Emails (CSV)
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Promotional Advertisement Manager Section (PBI-07) -->
     <div class="row g-4 align-items-start">
         <!-- Left Column: Upload New Advertisement Form -->
         <div class="col-lg-4">
