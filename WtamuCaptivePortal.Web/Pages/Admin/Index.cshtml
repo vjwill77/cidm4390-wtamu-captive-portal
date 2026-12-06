@@ -2,34 +2,174 @@
 @model WtamuCaptivePortal.Web.Pages.Admin.IndexModel
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Dashboard";
+    ViewData["Title"] = "Advertisement Management Dashboard";
 }
 
-<div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom">
-    <div>
-        <h1 class="h3 fw-bold mb-1" style="color: var(--wt-maroon, #581818);">Captive Portal Administration</h1>
-        <p class="text-muted mb-0">Manage venue promotional advertisements and review guest Wi-Fi session records.</p>
-    </div>
-</div>
+<div class="wt-admin-desktop-shell">
+    <!-- Top Page Header & KPI Summary -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4 pb-3 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1 wt-admin-heading">Promotional Advertisement Manager</h1>
+            <p class="text-muted mb-0">Upload square or rectangular campus promotions (.png / .jfif) and control live guest portal visibility.</p>
+        </div>
 
-<div class="row g-4">
-    <div class="col-md-6">
-        <div class="card shadow-sm border-0 h-100" style="background-color: var(--wt-caliche, #fff4e2);">
-            <div class="card-body p-4">
-                <h2 class="h5 fw-bold" style="color: var(--wt-maroon, #581818);">Active Promotional Ads</h2>
-                <p class="display-6 fw-bold my-2">@Model.ActiveAdCount</p>
-                <p class="small text-muted mb-0">Currently displayed on the WTAMU Guest Wi-Fi landing page.</p>
+        <div class="d-flex gap-3">
+            <div class="card border-0 shadow-sm px-3 py-2 bg-white">
+                <div class="small text-muted text-uppercase fw-semibold">Active Ads</div>
+                <div class="h4 fw-bold mb-0 wt-admin-heading">@Model.ActiveAdCount</div>
+            </div>
+            <div class="card border-0 shadow-sm px-3 py-2 bg-white">
+                <div class="small text-muted text-uppercase fw-semibold">Guest Sessions</div>
+                <div class="h4 fw-bold mb-0 wt-admin-heading">@Model.TotalGuestSessions</div>
             </div>
         </div>
     </div>
 
-    <div class="col-md-6">
-        <div class="card shadow-sm border-0 h-100" style="background-color: var(--wt-caliche, #fff4e2);">
-            <div class="card-body p-4">
-                <h2 class="h5 fw-bold" style="color: var(--wt-maroon, #581818);">Captured Guest Sessions</h2>
-                <p class="display-6 fw-bold my-2">@Model.TotalGuestSessions</p>
-                <p class="small text-muted mb-0">Verified guest Wi-Fi check-ins logged in SQLite.</p>
+    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            @Model.StatusMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row g-4 align-items-start">
+        <!-- Left Column: Upload New Advertisement Form -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm bg-white">
+                <div class="card-header wt-navbar py-3">
+                    <h2 class="h6 fw-bold mb-0 text-uppercase" style="letter-spacing: 0.04em;">Upload New Advertisement</h2>
+                </div>
+
+                <div class="card-body p-4">
+                    <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" novalidate>
+                        <div class="mb-3">
+                            <label asp-for="UploadInput.Title" class="form-label fw-semibold"></label>
+                            <input asp-for="UploadInput.Title" class="form-control" placeholder="e.g., Buffs Homecoming Game" />
+                            <span asp-validation-for="UploadInput.Title" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="UploadInput.TargetUrl" class="form-label fw-semibold"></label>
+                            <input asp-for="UploadInput.TargetUrl" class="form-control" placeholder="https://www.wtamu.edu/..." />
+                            <span asp-validation-for="UploadInput.TargetUrl" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label asp-for="UploadInput.ImageFile" class="form-label fw-semibold"></label>
+                            <input asp-for="UploadInput.ImageFile"
+                                   type="file"
+                                   class="form-control"
+                                   accept=".png,.jfif,image/png,image/jpeg" />
+                            <div class="form-text">
+                                Square or rectangular images supported. Strictly <strong>.png</strong> or <strong>.jfif</strong> only (max 5 MB).
+                            </div>
+                            <span asp-validation-for="UploadInput.ImageFile" class="text-danger small fw-semibold d-block mt-1"></span>
+                        </div>
+
+                        <button type="submit" class="btn wt-btn-primary w-100">
+                            Upload &amp; Activate Ad
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Uploaded Advertisements Management Table -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm bg-white">
+                <div class="card-header wt-navbar py-3 d-flex align-items-center justify-content-between">
+                    <h2 class="h6 fw-bold mb-0 text-uppercase" style="letter-spacing: 0.04em;">Uploaded Campus Promotions</h2>
+                    <span class="small text-white-50">@Model.Advertisements.Count total</span>
+                </div>
+
+                <div class="card-body p-0">
+                    @if (Model.Advertisements.Count == 0)
+                    {
+                        <div class="p-5 text-center text-muted">
+                            <p class="fw-semibold mb-1">No promotional advertisements uploaded yet.</p>
+                            <p class="small mb-0">Use the form on the left to upload your first .png or .jfif campus advertisement.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th scope="col" class="ps-4">Preview</th>
+                                        <th scope="col">Title &amp; Destination</th>
+                                        <th scope="col" class="text-center">Clicks</th>
+                                        <th scope="col" class="text-center">Status</th>
+                                        <th scope="col" class="text-end pe-4">Visibility Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var ad in Model.Advertisements)
+                                    {
+                                        <tr>
+                                            <td class="ps-4 py-3">
+                                                <div class="wt-ad-thumb-frame">
+                                                    <img src="@ad.ImagePath" alt="@ad.Title preview" />
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="fw-bold wt-admin-heading">@ad.Title</div>
+                                                <a href="@ad.TargetUrl"
+                                                   target="_blank"
+                                                   rel="noopener noreferrer"
+                                                   class="small text-muted text-decoration-none d-inline-block text-truncate"
+                                                   style="max-width: 240px;"
+                                                   title="@ad.TargetUrl">
+                                                    @ad.TargetUrl ↗
+                                                </a>
+                                                <div class="small text-muted">
+                                                    Added @ad.CreatedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt")
+                                                </div>
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="badge bg-light text-dark border fs-6 fw-semibold px-3 py-2">
+                                                    @ad.ClickCount
+                                                </span>
+                                            </td>
+                                            <td class="text-center">
+                                                @if (ad.IsActive)
+                                                {
+                                                    <span class="badge rounded-pill wt-badge-active px-3 py-2">Active</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge rounded-pill wt-badge-inactive px-3 py-2">Inactive</span>
+                                                }
+                                            </td>
+                                            <td class="text-end pe-4">
+                                                <form method="post" asp-page-handler="ToggleStatus" asp-route-id="@ad.Id" class="d-inline">
+                                                    @if (ad.IsActive)
+                                                    {
+                                                        <button type="submit" class="btn btn-outline-danger btn-sm fw-semibold px-3">
+                                                            Turn Off
+                                                        </button>
+                                                    }
+                                                    else
+                                                    {
+                                                        <button type="submit" class="btn wt-btn-primary btn-sm px-3">
+                                                            Turn On
+                                                        </button>
+                                                    }
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
             </div>
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
