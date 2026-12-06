@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,14 @@ public class IndexModel : PageModel
 
     private const long MaxFileSizeBytes = 5 * 1024 * 1024; // 5 MB
 
+    private static readonly string[] DefaultVenues =
+    [
+        "Buffalo Stadium",
+        "First United Bank Center",
+        "Palo Duro Canyon State Park",
+        "Panhandle-Plains Historical Museum"
+    ];
+
     public IndexModel(
         AppDbContext dbContext,
         IWebHostEnvironment environment,
@@ -28,12 +37,20 @@ public class IndexModel : PageModel
     [BindProperty]
     public AdUploadInput UploadInput { get; set; } = new();
 
+    [BindProperty]
+    public string? SelectedVenue { get; set; }
+
     public List<Advertisement> Advertisements { get; private set; } = new();
     public int ActiveAdCount { get; private set; }
     public int TotalGuestSessions { get; private set; }
+    public int ValidatedGuestSessions { get; private set; }
+    public List<VenueSummaryItem> VenueBreakdown { get; private set; } = new();
+    public List<string> AvailableVenues { get; private set; } = new();
 
     [TempData]
     public string? StatusMessage { get; set; }
+
+    public record VenueSummaryItem(string Venue, int TotalCount, int ValidatedCount);
 
     public class AdUploadInput
     {
@@ -153,6 +170,56 @@ public class IndexModel : PageModel
         return RedirectToPage();
     }
 
+    public async Task<IActionResult> OnPostExportCsvAsync(CancellationToken cancellationToken)
+    {
+        IQueryable<GuestSession> query = _dbContext.GuestSessions.AsNoTracking();
+
+        var venueFilter = SelectedVenue?.Trim();
+        if (!string.IsNullOrWhiteSpace(venueFilter) &&
+            !string.Equals(venueFilter, "ALL", StringComparison.OrdinalIgnoreCase))
+        {
+            query = query.Where(s => s.Venue == venueFilter);
+        }
+
+        var sessions = await query
+            .OrderByDescending(s => s.AcceptedTermsAt)
+            .ToListAsync(cancellationToken);
+
+        var sb = new StringBuilder();
+        sb.AppendLine("Email,Venue,AcceptedTermsTimestamp,ValidationStatus");
+
+        foreach (var session in sessions)
+        {
+            var timestamp = session.AcceptedTermsAt.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ");
+            var validationStatus = session.IsValidated ? "Validated" : "Unvalidated";
+
+            sb.Append(EscapeCsvField(session.Email)).Append(',')
+              .Append(EscapeCsvField(session.Venue)).Append(',')
+              .Append(EscapeCsvField(timestamp)).Append(',')
+              .Append(EscapeCsvField(validationStatus))
+              .AppendLine();
+        }
+
+        // Prepend UTF-8 BOM so Microsoft Excel opens columns and characters cleanly
+        var preamble = Encoding.UTF8.GetPreamble();
+        var bodyBytes = Encoding.UTF8.GetBytes(sb.ToString());
+        var csvBytes = new byte[preamble.Length + bodyBytes.Length];
+        Buffer.BlockCopy(preamble, 0, csvBytes, 0, preamble.Length);
+        Buffer.BlockCopy(bodyBytes, 0, csvBytes, preamble.Length, bodyBytes.Length);
+
+        var dateStamp = DateTime.UtcNow.ToString("yyyy-MM-dd");
+        var fileName = $"wtamu-guest-emails-{dateStamp}.csv";
+
+        _logger.LogInformation(
+            "Admin '{Admin}' exported {Count} guest email record(s) (VenueFilter='{Venue}') to {FileName}.",
+            User.Identity?.Name,
+            sessions.Count,
+            string.IsNullOrWhiteSpace(venueFilter) ? "ALL" : venueFilter,
+            fileName);
+
+        return File(csvBytes, "text/csv", fileName);
+    }
+
     private async Task LoadDashboardDataAsync(CancellationToken cancellationToken)
     {
         Advertisements = await _dbContext.Advertisements
@@ -160,7 +227,50 @@ public class IndexModel : PageModel
             .ToListAsync(cancellationToken);
 
         ActiveAdCount = Advertisements.Count(a => a.IsActive);
-        TotalGuestSessions = await _dbContext.GuestSessions.CountAsync(cancellationToken);
+
+        var sessions = await _dbContext.GuestSessions
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        TotalGuestSessions = sessions.Count;
+        ValidatedGuestSessions = sessions.Count(s => s.IsValidated);
+
+        VenueBreakdown = sessions
+            .GroupBy(s => string.IsNullOrWhiteSpace(s.Venue) ? "Buffalo Stadium" : s.Venue)
+            .Select(g => new VenueSummaryItem(
+                Venue: g.Key,
+                TotalCount: g.Count(),
+                ValidatedCount: g.Count(x => x.IsValidated)))
+            .OrderByDescending(v => v.TotalCount)
+            .ThenBy(v => v.Venue)
+            .ToList();
+
+        AvailableVenues = DefaultVenues
+            .Concat(VenueBreakdown.Select(v => v.Venue))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private static string EscapeCsvField(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return string.Empty;
+        }
+
+        // Prevent spreadsheet formula injection and properly escape quotes/commas/newlines per RFC 4180
+        var sanitized = value;
+        if (sanitized.StartsWith('=') || sanitized.StartsWith('+') || sanitized.StartsWith('-') || sanitized.StartsWith('@'))
+        {
+            sanitized = $"'{sanitized}";
+        }
+
+        if (sanitized.Contains(',') || sanitized.Contains('"') || sanitized.Contains('\n') || sanitized.Contains('\r'))
+        {
+            return $"\"{sanitized.Replace("\"", "\"\"")}\"";
+        }
+
+        return sanitized;
     }
 
     private static async Task<(bool IsValid, string? NormalizedExtension, string? ErrorMessage)> ValidatePngOrJfifAsync(
@@ -184,14 +294,12 @@ public class IndexModel : PageModel
             return (false, null, "Invalid MIME type for JFIF file. Expected image/jpeg or image/jfif.");
         }
 
-        // Read first 16 bytes to verify magic-byte file signature
         var header = new byte[16];
         await using var stream = file.OpenReadStream();
         var bytesRead = await stream.ReadAsync(header.AsMemory(0, header.Length), cancellationToken);
 
         if (ext == ".png")
         {
-            // PNG signature: 89 50 4E 47 0D 0A 1A 0A
             bool isPngHeader = bytesRead >= 8 &&
                                header[0] == 0x89 &&
                                header[1] == 0x50 &&
@@ -207,16 +315,15 @@ public class IndexModel : PageModel
                 : (false, null, "File header does not match a valid PNG image.");
         }
 
-        // JFIF signature: FF D8 FF E0 xx xx 4A 46 49 46 00 ('JFIF\0')
         bool isJfifHeader = bytesRead >= 11 &&
                             header[0] == 0xFF &&
                             header[1] == 0xD8 &&
                             header[2] == 0xFF &&
                             header[3] == 0xE0 &&
-                            header[6] == 0x4A && // 'J'
-                            header[7] == 0x46 && // 'F'
-                            header[8] == 0x49 && // 'I'
-                            header[9] == 0x46 && // 'F'
+                            header[6] == 0x4A &&
+                            header[7] == 0x46 &&
+                            header[8] == 0x49 &&
+                            header[9] == 0x46 &&
                             header[10] == 0x00;
 
         return isJfifHeader
